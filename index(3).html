@@ -1,0 +1,1642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PayAsYouDecrypt — Blockchain Functional Encryption</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Rajdhani:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #050a0f;
+  --surface: #0d1a24;
+  --surface2: #112030;
+  --border: #1a3a50;
+  --accent: #00d4ff;
+  --accent2: #00ff88;
+  --accent3: #ff6b35;
+  --text: #c8e6f5;
+  --muted: #5a8aaa;
+  --danger: #ff4444;
+  --success: #00ff88;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 16px;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: 
+    radial-gradient(ellipse at 20% 20%, rgba(0,212,255,0.05) 0%, transparent 60%),
+    radial-gradient(ellipse at 80% 80%, rgba(0,255,136,0.04) 0%, transparent 60%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Grid overlay */
+body::after {
+  content: '';
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background-image: 
+    linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.page { display: none; position: relative; z-index: 1; }
+.page.active { display: flex; flex-direction: column; min-height: 100vh; }
+
+/* NAV */
+nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 40px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(5,10,15,0.8);
+  backdrop-filter: blur(10px);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.logo {
+  font-family: 'Space Mono', monospace;
+  font-size: 18px;
+  color: var(--accent);
+  letter-spacing: 2px;
+  text-shadow: 0 0 20px rgba(0,212,255,0.4);
+}
+
+.logo span { color: var(--accent2); }
+
+.nav-links { display: flex; gap: 8px; }
+
+.btn {
+  padding: 10px 24px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  position: relative;
+  overflow: hidden;
+}
+
+.btn::before {
+  content: '';
+  position: absolute;
+  top: 0; left: -100%;
+  width: 100%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(0,212,255,0.1), transparent);
+  transition: left 0.4s;
+}
+
+.btn:hover::before { left: 100%; }
+.btn:hover { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 20px rgba(0,212,255,0.2); }
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--bg);
+  border-color: var(--accent);
+  font-weight: 700;
+}
+
+.btn-primary:hover { background: transparent; color: var(--accent); box-shadow: 0 0 30px rgba(0,212,255,0.4); }
+
+.btn-success {
+  background: var(--accent2);
+  color: var(--bg);
+  border-color: var(--accent2);
+  font-weight: 700;
+}
+
+.btn-success:hover { background: transparent; color: var(--accent2); box-shadow: 0 0 30px rgba(0,255,136,0.4); }
+
+.btn-danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.btn-danger:hover { background: rgba(255,68,68,0.1); box-shadow: 0 0 20px rgba(255,68,68,0.3); }
+
+.btn-sm { padding: 6px 14px; font-size: 12px; }
+.btn-miner { border-color: var(--accent3); color: var(--accent3); }
+.btn-miner:hover { background: rgba(255,107,53,0.1); box-shadow: 0 0 20px rgba(255,107,53,0.3); }
+
+/* HERO */
+.hero {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 80px 40px;
+  text-align: center;
+}
+
+.hero-badge {
+  font-family: 'Space Mono', monospace;
+  font-size: 11px;
+  color: var(--accent);
+  letter-spacing: 4px;
+  border: 1px solid rgba(0,212,255,0.3);
+  padding: 6px 16px;
+  margin-bottom: 32px;
+  display: inline-block;
+}
+
+.hero h1 {
+  font-size: clamp(36px, 6vw, 72px);
+  font-weight: 700;
+  line-height: 1.1;
+  margin-bottom: 20px;
+  background: linear-gradient(135deg, #fff 30%, var(--accent) 70%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.hero p {
+  color: var(--muted);
+  font-size: 18px;
+  max-width: 600px;
+  margin-bottom: 48px;
+  line-height: 1.6;
+}
+
+.hero-actions { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
+
+.chain-visual {
+  margin-top: 60px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: 'Space Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.chain-block {
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  position: relative;
+}
+
+.chain-block.active { border-color: var(--accent2); color: var(--accent2); }
+
+.chain-arrow { color: var(--accent); }
+
+/* FORMS */
+.form-container {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+}
+
+.form-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 40px;
+  width: 100%;
+  max-width: 480px;
+  position: relative;
+}
+
+.form-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 60px; height: 2px;
+  background: var(--accent);
+}
+
+.form-title {
+  font-family: 'Space Mono', monospace;
+  font-size: 20px;
+  color: var(--accent);
+  margin-bottom: 8px;
+  letter-spacing: 2px;
+}
+
+.form-subtitle {
+  color: var(--muted);
+  font-size: 13px;
+  margin-bottom: 32px;
+  font-family: 'Space Mono', monospace;
+}
+
+.form-group {
+  margin-bottom: 20px;
+}
+
+label {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 8px;
+  font-family: 'Space Mono', monospace;
+}
+
+input[type="text"],
+input[type="password"],
+input[type="email"],
+input[type="tel"],
+input[type="number"],
+input[type="file"],
+select {
+  width: 100%;
+  padding: 12px 16px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 16px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(0,212,255,0.2); }
+
+.radio-group { display: flex; gap: 16px; }
+
+.radio-option {
+  flex: 1;
+  padding: 12px;
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-size: 14px;
+}
+
+.radio-option:hover, .radio-option.selected { border-color: var(--accent); color: var(--accent); }
+.radio-option input { accent-color: var(--accent); }
+
+.form-actions { display: flex; gap: 12px; margin-top: 28px; }
+.form-actions .btn { flex: 1; }
+
+/* ALERTS */
+.alert {
+  padding: 14px 18px;
+  border-left: 3px solid;
+  margin-bottom: 20px;
+  font-family: 'Space Mono', monospace;
+  font-size: 12px;
+  display: none;
+}
+
+.alert.show { display: block; }
+.alert-success { border-color: var(--success); background: rgba(0,255,136,0.05); color: var(--success); }
+.alert-danger { border-color: var(--danger); background: rgba(255,68,68,0.05); color: var(--danger); }
+.alert-info { border-color: var(--accent); background: rgba(0,212,255,0.05); color: var(--accent); }
+
+/* DASHBOARD */
+.dashboard {
+  flex: 1;
+  display: flex;
+}
+
+.sidebar {
+  width: 240px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: 30px 0;
+  flex-shrink: 0;
+}
+
+.sidebar-header {
+  padding: 0 24px 20px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+
+.sidebar-header .user-label {
+  font-family: 'Space Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 2px;
+}
+
+.sidebar-header .user-id {
+  font-family: 'Space Mono', monospace;
+  font-size: 12px;
+  color: var(--accent2);
+  margin-top: 4px;
+}
+
+.sidebar-nav { list-style: none; }
+
+.sidebar-nav li a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 24px;
+  color: var(--muted);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 14px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  transition: all 0.2s;
+  border-left: 2px solid transparent;
+  cursor: pointer;
+}
+
+.sidebar-nav li a:hover, .sidebar-nav li a.active {
+  color: var(--text);
+  border-left-color: var(--accent);
+  background: rgba(0,212,255,0.05);
+}
+
+.sidebar-nav li.logout a { color: var(--danger); }
+.sidebar-nav li.logout a:hover { border-left-color: var(--danger); background: rgba(255,68,68,0.05); }
+
+.main-content { flex: 1; padding: 40px; overflow-y: auto; }
+
+.content-header {
+  margin-bottom: 32px;
+}
+
+.content-title {
+  font-family: 'Space Mono', monospace;
+  font-size: 22px;
+  color: var(--text);
+  letter-spacing: 2px;
+}
+
+.content-subtitle {
+  font-family: 'Space Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+/* TABLES */
+.table-wrap { overflow-x: auto; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: 'Space Mono', monospace;
+  font-size: 12px;
+}
+
+th {
+  background: var(--surface2);
+  color: var(--muted);
+  padding: 14px 16px;
+  text-align: left;
+  letter-spacing: 2px;
+  font-size: 10px;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--border);
+}
+
+td {
+  padding: 14px 16px;
+  border-bottom: 1px solid rgba(26,58,80,0.5);
+  color: var(--text);
+}
+
+tr:hover td { background: rgba(0,212,255,0.02); }
+
+.badge {
+  padding: 3px 10px;
+  font-size: 10px;
+  font-family: 'Space Mono', monospace;
+  letter-spacing: 1px;
+  border: 1px solid;
+  display: inline-block;
+}
+
+.badge-success { border-color: var(--success); color: var(--success); }
+.badge-danger { border-color: var(--danger); color: var(--danger); }
+.badge-info { border-color: var(--accent); color: var(--accent); }
+.badge-warning { border-color: var(--accent3); color: var(--accent3); }
+
+/* UPLOAD PANEL */
+.upload-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 32px;
+  max-width: 600px;
+  position: relative;
+}
+
+.upload-panel::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 40px; height: 2px;
+  background: var(--accent2);
+}
+
+/* LOGIN CHOICE */
+.choice-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; max-width: 600px; margin: 0 auto; }
+
+.choice-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 40px 24px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.3s;
+  position: relative;
+  overflow: hidden;
+}
+
+.choice-card::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0;
+  width: 0; height: 2px;
+  background: var(--accent);
+  transition: width 0.3s;
+}
+
+.choice-card:hover::after, .choice-card:focus::after { width: 100%; }
+.choice-card:hover { border-color: var(--accent); box-shadow: 0 0 30px rgba(0,212,255,0.1); transform: translateY(-2px); }
+
+.choice-icon { font-size: 40px; margin-bottom: 16px; }
+.choice-title { font-family: 'Space Mono', monospace; font-size: 14px; color: var(--text); letter-spacing: 2px; }
+.choice-desc { font-size: 12px; color: var(--muted); margin-top: 8px; }
+
+/* MINER */
+.miner-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; }
+
+.miner-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 24px;
+}
+
+.miner-card-title {
+  font-family: 'Space Mono', monospace;
+  font-size: 12px;
+  color: var(--accent3);
+  letter-spacing: 2px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 12px;
+}
+
+.block-hash {
+  font-family: 'Space Mono', monospace;
+  font-size: 9px;
+  color: var(--muted);
+  word-break: break-all;
+  background: var(--bg);
+  padding: 8px;
+  margin-top: 8px;
+}
+
+/* QR display */
+.qr-display {
+  border: 1px solid var(--accent);
+  padding: 16px;
+  display: inline-block;
+  background: white;
+  margin: 16px 0;
+}
+
+.qr-display img { display: block; width: 150px; height: 150px; }
+
+/* Animations */
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+.blink { animation: pulse 2s infinite; }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.fade-in { animation: fadeIn 0.4s ease forwards; }
+
+.divider {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 24px 0;
+}
+
+.reg-id-display {
+  background: var(--bg);
+  border: 1px solid var(--accent2);
+  padding: 16px 20px;
+  font-family: 'Space Mono', monospace;
+  font-size: 14px;
+  color: var(--accent2);
+  margin-top: 16px;
+  text-align: center;
+}
+
+.reg-id-label { font-size: 10px; color: var(--muted); margin-bottom: 6px; }
+
+/* stats row */
+.stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 32px; }
+
+.stat-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 20px;
+}
+
+.stat-val { font-family: 'Space Mono', monospace; font-size: 28px; color: var(--accent); }
+.stat-lbl { font-size: 11px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin-top: 4px; }
+
+input[type="file"] { padding: 8px; cursor: pointer; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); }
+
+.empty-state {
+  text-align: center;
+  padding: 60px;
+  color: var(--muted);
+  font-family: 'Space Mono', monospace;
+  font-size: 12px;
+}
+</style>
+</head>
+<body>
+
+<!-- ===================== PAGE: HOME ===================== -->
+<div class="page active" id="page-home">
+  <nav>
+    <div class="logo">PAY<span>DECRYPT</span></div>
+    <div class="nav-links">
+      <button class="btn" onclick="showPage('page-register')">Register</button>
+      <button class="btn" onclick="showPage('page-login-choice')">Login</button>
+      <button class="btn btn-miner" onclick="showPage('page-miner')">⛏ Miner</button>
+    </div>
+  </nav>
+  <div class="hero">
+    <div class="hero-badge">ETHEREUM · SOLIDITY · BLOCKCHAIN</div>
+    <h1>Pay As You Decrypt</h1>
+    <p>Decryption Outsourcing for Functional Encryption secured on Ethereum Blockchain. Trustless. Transparent. Immutable.</p>
+    <div class="hero-actions">
+      <button class="btn btn-primary" onclick="showPage('page-register')">Get Started →</button>
+      <button class="btn" onclick="showPage('page-login-choice')">Sign In</button>
+    </div>
+    <div class="chain-visual">
+      <div class="chain-block">GENESIS</div>
+      <span class="chain-arrow">→</span>
+      <div class="chain-block">ENCRYPT</div>
+      <span class="chain-arrow">→</span>
+      <div class="chain-block active">PAY</div>
+      <span class="chain-arrow">→</span>
+      <div class="chain-block">DECRYPT</div>
+      <span class="chain-arrow">→</span>
+      <div class="chain-block">VERIFY</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== PAGE: REGISTER ===================== -->
+<div class="page" id="page-register">
+  <nav>
+    <div class="logo">PAY<span>DECRYPT</span></div>
+    <button class="btn btn-sm" onclick="showPage('page-home')">← Back</button>
+  </nav>
+  <div class="form-container">
+    <div class="form-card fade-in">
+      <div class="form-title">// REGISTER</div>
+      <div class="form-subtitle">Create your blockchain identity</div>
+      <div id="reg-alert" class="alert"></div>
+
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" id="reg-username" placeholder="Enter username">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="reg-password" placeholder="Min 8 chars, letters+numbers">
+      </div>
+      <div class="form-group">
+        <label>Mobile Number</label>
+        <input type="tel" id="reg-mobile" placeholder="10-digit mobile number">
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="reg-email" placeholder="your@email.com">
+      </div>
+      <div class="form-group">
+        <label>Gender</label>
+        <select id="reg-gender">
+          <option value="">-- Select Gender --</option>
+          <option>Male</option>
+          <option>Female</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Login Type</label>
+        <div class="radio-group">
+          <label class="radio-option" id="opt-datauser">
+            <input type="radio" name="logintype" value="datauser"> DataUser
+          </label>
+          <label class="radio-option" id="opt-dataowner">
+            <input type="radio" name="logintype" value="dataowner"> DataOwner
+          </label>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn" onclick="showPage('page-home')">Back</button>
+        <button class="btn btn-danger" onclick="resetRegister()">Reset</button>
+        <button class="btn btn-primary" onclick="doRegister()">Register →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== PAGE: LOGIN CHOICE ===================== -->
+<div class="page" id="page-login-choice">
+  <nav>
+    <div class="logo">PAY<span>DECRYPT</span></div>
+    <button class="btn btn-sm" onclick="showPage('page-home')">← Back</button>
+  </nav>
+  <div class="form-container" style="flex-direction:column;">
+    <div style="text-align:center;margin-bottom:40px;">
+      <div class="hero-badge">SELECT LOGIN TYPE</div>
+    </div>
+    <div class="choice-grid fade-in">
+      <div class="choice-card" onclick="showPage('page-login-dataowner')">
+        <div class="choice-icon">🏛</div>
+        <div class="choice-title">DataOwner</div>
+        <div class="choice-desc">Upload & manage encrypted files on blockchain</div>
+      </div>
+      <div class="choice-card" onclick="showPage('page-login-datauser')">
+        <div class="choice-icon">👤</div>
+        <div class="choice-title">DataUser</div>
+        <div class="choice-desc">Browse, pay & decrypt files from the network</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== PAGE: LOGIN DATAOWNER ===================== -->
+<div class="page" id="page-login-dataowner">
+  <nav>
+    <div class="logo">PAY<span>DECRYPT</span></div>
+    <button class="btn btn-sm" onclick="showPage('page-home')">← Home</button>
+  </nav>
+  <div class="form-container">
+    <div class="form-card fade-in">
+      <div class="form-title">// DATAOWNER LOGIN</div>
+      <div class="form-subtitle">Access your encrypted file dashboard</div>
+      <div id="do-login-alert" class="alert"></div>
+      <div class="form-group">
+        <label>Registration ID</label>
+        <input type="text" id="do-regid" placeholder="Your registration ID">
+      </div>
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" id="do-username" placeholder="Your username">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="do-password" placeholder="Your password">
+      </div>
+      <div class="form-actions">
+        <button class="btn" onclick="showPage('page-home')">Back</button>
+        <button class="btn btn-danger" onclick="resetOwnerLogin()">Reset</button>
+        <button class="btn btn-primary" onclick="doOwnerLogin()">Login →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== PAGE: LOGIN DATAUSER ===================== -->
+<div class="page" id="page-login-datauser">
+  <nav>
+    <div class="logo">PAY<span>DECRYPT</span></div>
+    <button class="btn btn-sm" onclick="showPage('page-home')">← Home</button>
+  </nav>
+  <div class="form-container">
+    <div class="form-card fade-in">
+      <div class="form-title">// DATAUSER LOGIN</div>
+      <div class="form-subtitle">Access encrypted files on the network</div>
+      <div id="du-login-alert" class="alert"></div>
+      <div class="form-group">
+        <label>Registration ID</label>
+        <input type="text" id="du-regid" placeholder="Your registration ID">
+      </div>
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" id="du-username" placeholder="Your username">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="du-password" placeholder="Your password">
+      </div>
+      <div class="form-actions">
+        <button class="btn" onclick="showPage('page-home')">Back</button>
+        <button class="btn btn-danger" onclick="resetUserLogin()">Reset</button>
+        <button class="btn btn-primary" onclick="doUserLogin()">Login →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== PAGE: DATAOWNER DASHBOARD ===================== -->
+<div class="page" id="page-owner-dashboard">
+  <nav>
+    <div class="logo">PAY<span>DECRYPT</span></div>
+    <div style="font-family:'Space Mono',monospace;font-size:11px;color:var(--muted);">DATAOWNER PORTAL</div>
+  </nav>
+  <div class="dashboard">
+    <div class="sidebar">
+      <div class="sidebar-header">
+        <div class="user-label">Logged in as</div>
+        <div class="user-id" id="owner-display-id">—</div>
+      </div>
+      <ul class="sidebar-nav">
+        <li><a onclick="ownerView('upload')" class="active">📤 Upload File</a></li>
+        <li><a onclick="ownerView('viewfiles')">📁 View Files</a></li>
+        <li><a onclick="ownerView('transactions')">💳 Transactions</a></li>
+        <li><a onclick="ownerView('decryptrequests')">🔓 Decrypt Requests</a></li>
+        <li class="logout"><a onclick="ownerLogout()">⏏ Logout</a></li>
+      </ul>
+    </div>
+    <div class="main-content">
+      <!-- Upload -->
+      <div id="owner-upload" class="owner-section">
+        <div class="content-header">
+          <div class="content-title">Upload Encrypted File</div>
+          <div class="content-subtitle">AES-256 Encryption · IPFS Storage · Ethereum Ledger</div>
+        </div>
+        <div class="upload-panel">
+          <div id="upload-alert" class="alert"></div>
+          <div class="form-group">
+            <label>File Name</label>
+            <input type="text" id="up-filename" placeholder="Enter file name">
+          </div>
+          <div class="form-group">
+            <label>Encryption Key (min 8 chars)</label>
+            <input type="text" id="up-enckey" placeholder="Secret encryption key">
+          </div>
+          <div class="form-group">
+            <label>File Price (ETH)</label>
+            <input type="number" id="up-price" placeholder="e.g. 0.01" step="0.001" min="0">
+          </div>
+          <div class="form-group">
+            <label>Upload QR Code (for payments)</label>
+            <input type="file" id="up-qr" accept="image/*">
+          </div>
+          <div class="form-group">
+            <label>Choose File to Encrypt</label>
+            <input type="file" id="up-file">
+          </div>
+          <button class="btn btn-success" onclick="doUpload()">🔐 Encrypt & Upload →</button>
+        </div>
+      </div>
+
+      <!-- View Files -->
+      <div id="owner-viewfiles" class="owner-section" style="display:none">
+        <div class="content-header">
+          <div class="content-title">My Files</div>
+          <div class="content-subtitle">Files uploaded to blockchain</div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>File Name</th>
+                <th>Owner Name</th>
+                <th>File Price (ETH)</th>
+                <th>Decrypt Key</th>
+                <th>Tx Hash</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="owner-files-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Transactions -->
+      <div id="owner-transactions" class="owner-section" style="display:none">
+        <div class="content-header">
+          <div class="content-title">Transaction Ledger</div>
+          <div class="content-subtitle">Ethereum blockchain payment records</div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>DataUser</th>
+                <th>Transaction ID</th>
+                <th>Payment Date</th>
+                <th>File Name</th>
+                <th>Amount (ETH)</th>
+                <th>Payment Status</th>
+              </tr>
+            </thead>
+            <tbody id="owner-txns-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Decrypt Requests -->
+      <div id="owner-decryptrequests" class="owner-section" style="display:none">
+        <div class="content-header">
+          <div class="content-title">Decrypt Requests</div>
+          <div class="content-subtitle">Approve or reject user decryption access</div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>User ID</th>
+                <th>Username</th>
+                <th>File Name</th>
+                <th>File Price (ETH)</th>
+                <th>Transaction ID</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="owner-requests-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ===================== PAGE: DATAUSER DASHBOARD ===================== -->
+<div class="page" id="page-user-dashboard">
+  <nav>
+    <div class="logo">PAY<span>DECRYPT</span></div>
+    <div style="display:flex;align-items:center;gap:16px;">
+      <div style="font-family:'Space Mono',monospace;font-size:11px;color:var(--muted);">DATAUSER: <span id="user-display-id" style="color:var(--accent2)">—</span></div>
+      <button class="btn btn-sm btn-danger" onclick="userLogout()">Logout</button>
+    </div>
+  </nav>
+  <div class="main-content" style="padding:40px;">
+    <div class="content-header">
+      <div class="content-title">Available Encrypted Files</div>
+      <div class="content-subtitle">Browse files · Pay with ETH · Decrypt securely</div>
+    </div>
+    <div id="user-alert" class="alert"></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>File Name</th>
+            <th>DataOwner ID</th>
+            <th>File Price (ETH)</th>
+            <th>Make Payment</th>
+            <th>Decrypt & Download</th>
+          </tr>
+        </thead>
+        <tbody id="user-files-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== PAGE: MINER ===================== -->
+<div class="page" id="page-miner">
+  <nav>
+    <div class="logo">PAY<span>DECRYPT</span></div>
+    <button class="btn btn-sm" onclick="showPage('page-home')">← Back</button>
+  </nav>
+  <div class="main-content" style="padding:40px;">
+    <div class="content-header">
+      <div class="content-title">⛏ Blockchain Explorer</div>
+      <div class="content-subtitle">Ethereum Network · Smart Contract Ledger</div>
+    </div>
+
+    <div class="stats-row" id="miner-stats"></div>
+
+    <div class="miner-grid" id="miner-grid">
+      <div class="miner-card">
+        <div class="miner-card-title">REGISTERED DATAOWNERS</div>
+        <table>
+          <thead><tr><th>Reg ID</th><th>Username</th><th>Email</th></tr></thead>
+          <tbody id="miner-owners"></tbody>
+        </table>
+      </div>
+      <div class="miner-card">
+        <div class="miner-card-title">REGISTERED DATAUSERS</div>
+        <table>
+          <thead><tr><th>Reg ID</th><th>Username</th><th>Email</th></tr></thead>
+          <tbody id="miner-users"></tbody>
+        </table>
+      </div>
+      <div class="miner-card" style="grid-column:1/-1">
+        <div class="miner-card-title">BLOCKCHAIN TRANSACTION RECORDS</div>
+        <table>
+          <thead><tr><th>Block</th><th>Tx Hash</th><th>From (User)</th><th>To (Owner)</th><th>File</th><th>Amount</th><th>Status</th><th>Timestamp</th></tr></thead>
+          <tbody id="miner-txns"></tbody>
+        </table>
+      </div>
+      <div class="miner-card" style="grid-column:1/-1">
+        <div class="miner-card-title">UPLOADED FILES ON NETWORK</div>
+        <table>
+          <thead><tr><th>File Name</th><th>Owner</th><th>Price (ETH)</th><th>Tx Hash</th><th>Block</th></tr></thead>
+          <tbody id="miner-files"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== MODAL: QR + Payment ===================== -->
+<div id="pay-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:999;align-items:center;justify-content:center;backdrop-filter:blur(4px);">
+  <div class="form-card" style="max-width:520px;width:90%;position:relative;">
+    <button onclick="closeModal('pay-modal')" style="position:absolute;top:12px;right:12px;background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer;">✕</button>
+    <div class="form-title">// MAKE PAYMENT</div>
+    <div class="form-subtitle" id="pay-modal-info">Scan QR code and transfer ETH</div>
+    <div id="pay-modal-alert" class="alert"></div>
+    <div style="text-align:center;">
+      <div class="qr-display"><img id="pay-qr-img" src="" alt="QR Code"></div>
+      <div style="font-family:'Space Mono',monospace;font-size:11px;color:var(--muted);margin-bottom:16px;">Scan to pay · Amount shown above</div>
+    </div>
+    <div id="pay-after-section">
+      <div class="form-group">
+        <label>Transaction ID / Hash</label>
+        <input type="text" id="pay-txid" placeholder="Paste your blockchain transaction hash">
+      </div>
+      <div class="form-group">
+        <label>Upload Payment Screenshot</label>
+        <input type="file" id="pay-screenshot" accept="image/*">
+      </div>
+      <div style="display:flex;gap:12px;margin-top:16px;">
+        <button class="btn" onclick="simulatePaymentFail()">Simulate Fail</button>
+        <button class="btn btn-success" style="flex:1" onclick="simulatePaymentSuccess()">✓ Confirm Payment</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== MODAL: DECRYPT & DOWNLOAD ===================== -->
+<div id="decrypt-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:999;align-items:center;justify-content:center;backdrop-filter:blur(4px);">
+  <div class="form-card" style="max-width:500px;width:90%;position:relative;">
+    <button onclick="closeModal('decrypt-modal')" style="position:absolute;top:12px;right:12px;background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer;">&#x2715;</button>
+    <div class="form-title">// DECRYPT FILE</div>
+    <div class="form-subtitle" id="decrypt-modal-info">DataOwner has approved your request</div>
+    <div id="decrypt-alert" class="alert"></div>
+    <div id="approved-key-box" style="display:none;margin-bottom:20px;">
+      <div style="font-family:'Space Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:2px;margin-bottom:8px;">&#x2713; APPROVED — YOUR DECRYPTION KEY</div>
+      <div style="background:var(--bg);border:1px solid var(--accent2);padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;">
+        <span id="approved-key-value" style="font-family:'Space Mono',monospace;font-size:15px;color:var(--accent2);letter-spacing:2px;word-break:break-all;"></span>
+        <button onclick="copyApprovedKey()" style="background:none;border:1px solid var(--accent2);color:var(--accent2);padding:4px 10px;font-size:11px;cursor:pointer;white-space:nowrap;font-family:'Space Mono',monospace;">COPY</button>
+      </div>
+      <div style="font-family:'Space Mono',monospace;font-size:10px;color:var(--muted);margin-top:6px;">&#8593; Copy and paste this key into the field below</div>
+    </div>
+    <div class="form-group">
+      <label>Enter Decrypt Key</label>
+      <input type="text" id="decrypt-key-input" placeholder="Paste or type your decryption key">
+    </div>
+    <div style="display:flex;gap:12px;margin-top:16px;">
+      <button class="btn" onclick="closeModal('decrypt-modal')">Back</button>
+      <button class="btn btn-primary" style="flex:1" onclick="doDecrypt()">&#x1F513; Decrypt</button>
+    </div>
+    <div id="download-section" style="display:none;margin-top:20px;text-align:center;">
+      <div class="alert alert-success show" style="display:block;">&#x2713; File decrypted successfully! Ready to download.</div>
+      <button class="btn btn-success" style="width:100%;margin-top:12px;" onclick="doDownload()">&#x2B07; Download File</button>
+      <button class="btn" style="width:100%;margin-top:8px;" onclick="closeModal('decrypt-modal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// STATE
+// ============================================================
+const DB = {
+  users: [], // { regid, username, password, mobile, email, gender, type }
+  files: [], // { fileid, ownerRegid, ownerName, filename, enckey, price, qrData, fileData, txhash, blocknum, uploadedAt }
+  transactions: [], // { txid, userRegid, username, ownerRegid, filename, amount, date, status, screenshot, payTxHash }
+  decryptRequests: [], // { reqid, userRegid, username, ownerRegid, filename, price, txid, status:'pending'|'approved'|'rejected' }
+  blockNumber: 100,
+};
+
+let currentOwner = null;
+let currentUser = null;
+let currentPayFile = null;
+let currentDecryptFile = null;
+
+// ============================================================
+// UTILS
+// ============================================================
+function genId(prefix) {
+  return prefix + Math.random().toString(36).substr(2,8).toUpperCase();
+}
+
+function genHash() {
+  return '0x' + Array.from({length:64}, () => '0123456789abcdef'[Math.floor(Math.random()*16)]).join('');
+}
+
+function showAlert(id, msg, type='info') {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.className = `alert alert-${type} show`;
+  el.textContent = msg;
+  setTimeout(() => { el.className = 'alert'; }, 5000);
+}
+
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+  if (id === 'page-miner') renderMiner();
+  if (id === 'page-owner-dashboard') renderOwnerDashboard();
+  if (id === 'page-user-dashboard') renderUserDashboard();
+}
+
+function closeModal(id) {
+  document.getElementById(id).style.display = 'none';
+}
+
+function openModal(id) {
+  document.getElementById(id).style.display = 'flex';
+}
+
+// ============================================================
+// REGISTER
+// ============================================================
+function doRegister() {
+  const username = document.getElementById('reg-username').value.trim();
+  const password = document.getElementById('reg-password').value.trim();
+  const mobile = document.getElementById('reg-mobile').value.trim();
+  const email = document.getElementById('reg-email').value.trim();
+  const gender = document.getElementById('reg-gender').value;
+  const logintype = document.querySelector('input[name="logintype"]:checked')?.value;
+
+  if (!username || !password || !mobile || !email || !gender || !logintype) {
+    return showAlert('reg-alert', '⚠ All fields are required!', 'danger');
+  }
+  if (!/(?=.*[a-zA-Z])(?=.*\d).{8,}/.test(password)) {
+    return showAlert('reg-alert', '⚠ Password must be min 8 chars with letters and numbers!', 'danger');
+  }
+  if (!/^\d{10}$/.test(mobile)) {
+    return showAlert('reg-alert', '⚠ Mobile number must be exactly 10 digits!', 'danger');
+  }
+  if (!/\S+@\S+\.\S+/.test(email)) {
+    return showAlert('reg-alert', '⚠ Invalid email address!', 'danger');
+  }
+  if (DB.users.find(u => u.username === username)) {
+    return showAlert('reg-alert', '⚠ Username already exists!', 'danger');
+  }
+
+  const regid = genId(logintype === 'dataowner' ? 'OWN' : 'USR');
+  const user = { regid, username, password, mobile, email, gender, type: logintype };
+  DB.users.push(user);
+
+  showAlert('reg-alert', `✓ Registration Successful!`, 'success');
+
+  // Show reg id
+  const card = document.querySelector('#page-register .form-card');
+  let ridEl = document.getElementById('reg-id-shown');
+  if (!ridEl) {
+    ridEl = document.createElement('div');
+    ridEl.id = 'reg-id-shown';
+    ridEl.className = 'reg-id-display';
+    card.appendChild(ridEl);
+  }
+  ridEl.innerHTML = `<div class="reg-id-label">YOUR REGISTRATION ID — SAVE THIS!</div>${regid}`;
+}
+
+// ============================================================
+// RESET FUNCTIONS
+// ============================================================
+function resetRegister() {
+  document.getElementById('reg-username').value = '';
+  document.getElementById('reg-password').value = '';
+  document.getElementById('reg-mobile').value = '';
+  document.getElementById('reg-email').value = '';
+  document.getElementById('reg-gender').value = '';
+  const radios = document.querySelectorAll('input[name="logintype"]');
+  radios.forEach(r => r.checked = false);
+  document.getElementById('reg-alert').className = 'alert';
+  const ridEl = document.getElementById('reg-id-shown');
+  if (ridEl) ridEl.remove();
+}
+
+function resetOwnerLogin() {
+  document.getElementById('do-regid').value = '';
+  document.getElementById('do-username').value = '';
+  document.getElementById('do-password').value = '';
+  document.getElementById('do-login-alert').className = 'alert';
+}
+
+function resetUserLogin() {
+  document.getElementById('du-regid').value = '';
+  document.getElementById('du-username').value = '';
+  document.getElementById('du-password').value = '';
+  document.getElementById('du-login-alert').className = 'alert';
+}
+
+// ============================================================
+// OWNER LOGIN
+// ============================================================
+function doOwnerLogin() {
+  const regid = document.getElementById('do-regid').value.trim();
+  const username = document.getElementById('do-username').value.trim();
+  const password = document.getElementById('do-password').value.trim();
+
+  if (!regid || !username || !password) {
+    return showAlert('do-login-alert', '⚠ All fields required!', 'danger');
+  }
+
+  const user = DB.users.find(u => u.regid === regid && u.username === username && u.password === password && u.type === 'dataowner');
+  if (!user) {
+    return showAlert('do-login-alert', '⚠ Invalid credentials or not a DataOwner!', 'danger');
+  }
+
+  currentOwner = user;
+  document.getElementById('owner-display-id').textContent = `${user.username} [${user.regid}]`;
+  ownerView('upload');
+  showPage('page-owner-dashboard');
+}
+
+function ownerLogout() {
+  currentOwner = null;
+  showPage('page-login-dataowner');
+}
+
+function ownerView(section) {
+  document.querySelectorAll('.owner-section').forEach(s => s.style.display = 'none');
+  document.querySelector(`#owner-${section}`).style.display = 'block';
+  document.querySelectorAll('.sidebar-nav a').forEach(a => a.classList.remove('active'));
+  event?.target?.classList.add('active');
+
+  if (section === 'viewfiles') renderOwnerFiles();
+  if (section === 'transactions') renderOwnerTxns();
+  if (section === 'decryptrequests') renderDecryptRequests();
+}
+
+// ============================================================
+// UPLOAD FILE
+// ============================================================
+async function doUpload() {
+  const filename = document.getElementById('up-filename').value.trim();
+  const enckey = document.getElementById('up-enckey').value.trim();
+  const price = document.getElementById('up-price').value.trim();
+  const qrInput = document.getElementById('up-qr');
+  const fileInput = document.getElementById('up-file');
+
+  if (!filename || !enckey || !price || !qrInput.files[0] || !fileInput.files[0]) {
+    return showAlert('upload-alert', '⚠ All fields are required!', 'danger');
+  }
+  if (enckey.length < 8) {
+    return showAlert('upload-alert', '⚠ Encryption key must be at least 8 characters!', 'danger');
+  }
+
+  const file = fileInput.files[0];
+  const qrFile = qrInput.files[0];
+
+  const fileData = await readFileAsDataURL(file);
+  const qrData = await readFileAsDataURL(qrFile);
+
+  // "Encrypt" = XOR-based simulated encryption stored as base64
+  const encryptedData = simulateEncrypt(fileData, enckey);
+
+  const txhash = genHash();
+  DB.blockNumber++;
+
+  const record = {
+    fileid: genId('FILE'),
+    ownerRegid: currentOwner.regid,
+    ownerName: currentOwner.username,
+    filename,
+    enckey,
+    price: parseFloat(price),
+    qrData,
+    fileData: encryptedData,    // encrypted version stored
+    originalData: fileData,      // original kept for verification
+    txhash,
+    blocknum: DB.blockNumber,
+    uploadedAt: new Date().toLocaleString()
+  };
+
+  DB.files.push(record);
+  showAlert('upload-alert', `✓ File encrypted & uploaded! Tx: ${txhash.substr(0,20)}...`, 'success');
+
+  // Clear form
+  document.getElementById('up-filename').value = '';
+  document.getElementById('up-enckey').value = '';
+  document.getElementById('up-price').value = '';
+  document.getElementById('up-qr').value = '';
+  document.getElementById('up-file').value = '';
+}
+
+function readFileAsDataURL(file) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = e => resolve(e.target.result);
+    reader.readAsDataURL(file);
+  });
+}
+
+function simulateEncrypt(data, key) {
+  // Simple XOR-based simulation (in real system: AES-256-CBC)
+  let result = '';
+  for (let i = 0; i < data.length; i++) {
+    result += String.fromCharCode(data.charCodeAt(i) ^ key.charCodeAt(i % key.length));
+  }
+  return btoa(unescape(encodeURIComponent(result)));
+}
+
+function simulateDecrypt(encData, key) {
+  try {
+    const data = decodeURIComponent(escape(atob(encData)));
+    let result = '';
+    for (let i = 0; i < data.length; i++) {
+      result += String.fromCharCode(data.charCodeAt(i) ^ key.charCodeAt(i % key.length));
+    }
+    return result;
+  } catch {
+    return null;
+  }
+}
+
+// ============================================================
+// OWNER RENDERS
+// ============================================================
+function renderOwnerFiles() {
+  const tbody = document.getElementById('owner-files-tbody');
+  const ownerFiles = DB.files.filter(f => f.ownerRegid === currentOwner.regid);
+  if (!ownerFiles.length) {
+    tbody.innerHTML = '<tr><td colspan="7" class="empty-state">No files uploaded yet</td></tr>';
+    return;
+  }
+  tbody.innerHTML = ownerFiles.map((f, i) => `
+    <tr>
+      <td>${i+1}</td>
+      <td>${f.filename}</td>
+      <td>${f.ownerName}</td>
+      <td>${f.price} ETH</td>
+      <td><span class="badge badge-info">${f.enckey}</span></td>
+      <td style="font-size:9px;color:var(--muted)">${f.txhash.substr(0,20)}...</td>
+      <td><span class="badge badge-success">ON-CHAIN</span></td>
+    </tr>
+  `).join('');
+}
+
+function renderOwnerTxns() {
+  const tbody = document.getElementById('owner-txns-tbody');
+  const txns = DB.transactions.filter(t => t.ownerRegid === currentOwner.regid);
+  if (!txns.length) {
+    tbody.innerHTML = '<tr><td colspan="7" class="empty-state">No transactions yet</td></tr>';
+    return;
+  }
+  tbody.innerHTML = txns.map((t, i) => `
+    <tr>
+      <td>${i+1}</td>
+      <td>${t.username}</td>
+      <td style="font-size:9px">${t.payTxHash || t.txid}</td>
+      <td>${t.date}</td>
+      <td>${t.filename}</td>
+      <td>${t.amount} ETH</td>
+      <td><span class="badge ${t.status === 'success' ? 'badge-success' : 'badge-danger'}">${t.status === 'success' ? 'SUCCESSFUL' : 'UNSUCCESSFUL'}</span></td>
+    </tr>
+  `).join('');
+}
+
+function renderDecryptRequests() {
+  const tbody = document.getElementById('owner-requests-tbody');
+  const reqs = DB.decryptRequests.filter(r => r.ownerRegid === currentOwner.regid);
+  if (!reqs.length) {
+    tbody.innerHTML = '<tr><td colspan="8" class="empty-state">No decrypt requests</td></tr>';
+    return;
+  }
+  tbody.innerHTML = reqs.map((r, i) => `
+    <tr>
+      <td>${i+1}</td>
+      <td>${r.userRegid}</td>
+      <td>${r.username}</td>
+      <td>${r.filename}</td>
+      <td>${r.price} ETH</td>
+      <td style="font-size:9px">${r.txid}</td>
+      <td><span class="badge ${r.status === 'approved' ? 'badge-success' : r.status === 'rejected' ? 'badge-danger' : 'badge-warning'}">${r.status.toUpperCase()}</span></td>
+      <td>
+        ${r.status === 'pending' ? `
+          <button class="btn btn-sm btn-success" onclick="handleRequest('${r.reqid}','approved')">✓ Approve</button>
+          <button class="btn btn-sm btn-danger" onclick="handleRequest('${r.reqid}','rejected')" style="margin-left:4px">✗ Reject</button>
+        ` : '—'}
+      </td>
+    </tr>
+  `).join('');
+}
+
+function handleRequest(reqid, action) {
+  const req = DB.decryptRequests.find(r => r.reqid === reqid);
+  if (req) req.status = action;
+  renderDecryptRequests();
+}
+
+function renderOwnerDashboard() {
+  ownerView('upload');
+}
+
+// ============================================================
+// USER LOGIN
+// ============================================================
+function doUserLogin() {
+  const regid = document.getElementById('du-regid').value.trim();
+  const username = document.getElementById('du-username').value.trim();
+  const password = document.getElementById('du-password').value.trim();
+
+  if (!regid || !username || !password) {
+    return showAlert('du-login-alert', '⚠ All fields required!', 'danger');
+  }
+
+  const user = DB.users.find(u => u.regid === regid && u.username === username && u.password === password && u.type === 'datauser');
+  if (!user) {
+    return showAlert('du-login-alert', '⚠ Invalid credentials or not a DataUser!', 'danger');
+  }
+
+  currentUser = user;
+  document.getElementById('user-display-id').textContent = `${user.username} [${user.regid}]`;
+  renderUserDashboard();
+  showPage('page-user-dashboard');
+}
+
+function userLogout() {
+  currentUser = null;
+  showPage('page-login-datauser');
+}
+
+// ============================================================
+// USER DASHBOARD
+// ============================================================
+function renderUserDashboard() {
+  const tbody = document.getElementById('user-files-tbody');
+  if (!DB.files.length) {
+    tbody.innerHTML = '<tr><td colspan="6" class="empty-state">No files available yet</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = DB.files.map((f, i) => {
+    const userReq = DB.decryptRequests.find(r => r.filename === f.filename && r.userRegid === currentUser?.regid);
+    const userTxn = DB.transactions.find(t => t.filename === f.filename && t.userRegid === currentUser?.regid && t.status === 'success');
+    const canDecrypt = userReq?.status === 'approved';
+    const isPending = userReq?.status === 'pending';
+    const isRejected = userReq?.status === 'rejected';
+
+    let decryptCell = '';
+    if (canDecrypt) {
+      decryptCell = `<button class="btn btn-sm btn-success" onclick="openDecryptModal('${f.fileid}')">&#x1F511; View Key &amp; Download</button>`;
+    } else if (isPending) {
+      decryptCell = `<span class="badge badge-warning">PENDING APPROVAL</span>`;
+    } else if (isRejected) {
+      decryptCell = `<span class="badge badge-danger">REQUEST REJECTED</span>`;
+    } else {
+      decryptCell = `<span class="badge badge-info">NOT REQUESTED</span>`;
+    }
+
+    return `
+      <tr>
+        <td>${i+1}</td>
+        <td>${f.filename}</td>
+        <td>${f.ownerRegid}</td>
+        <td>${f.price} ETH</td>
+        <td>
+          ${userTxn ? `<span class="badge badge-success">PAID</span>` : `<button class="btn btn-sm btn-primary" onclick="openPayModal('${f.fileid}')">&#x1F4B3; Pay</button>`}
+        </td>
+        <td>${decryptCell}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+// ============================================================
+// PAY MODAL
+// ============================================================
+function openPayModal(fileid) {
+  const file = DB.files.find(f => f.fileid === fileid);
+  if (!file) return;
+  currentPayFile = file;
+
+  document.getElementById('pay-modal-info').textContent = `File: ${file.filename} · Price: ${file.price} ETH`;
+  document.getElementById('pay-qr-img').src = file.qrData;
+  document.getElementById('pay-txid').value = '';
+  document.getElementById('pay-screenshot').value = '';
+  document.getElementById('pay-modal-alert').className = 'alert';
+
+  openModal('pay-modal');
+}
+
+function simulatePaymentSuccess() {
+  const txid = document.getElementById('pay-txid').value.trim();
+  const screenshot = document.getElementById('pay-screenshot').files[0];
+
+  if (!txid) return showAlert('pay-modal-alert', '⚠ Please enter Transaction ID!', 'danger');
+  if (!screenshot) return showAlert('pay-modal-alert', '⚠ Please upload payment screenshot!', 'danger');
+
+  const txRecord = {
+    txid: genId('TXN'),
+    payTxHash: txid,
+    userRegid: currentUser.regid,
+    username: currentUser.username,
+    ownerRegid: currentPayFile.ownerRegid,
+    filename: currentPayFile.filename,
+    amount: currentPayFile.price,
+    date: new Date().toLocaleString(),
+    status: 'success',
+  };
+  DB.transactions.push(txRecord);
+
+  // Create decrypt request
+  const req = {
+    reqid: genId('REQ'),
+    userRegid: currentUser.regid,
+    username: currentUser.username,
+    ownerRegid: currentPayFile.ownerRegid,
+    filename: currentPayFile.filename,
+    price: currentPayFile.price,
+    txid: txid,
+    status: 'pending'
+  };
+  DB.decryptRequests.push(req);
+
+  DB.blockNumber++;
+
+  showAlert('pay-modal-alert', '✓ Payment successful! Decrypt request sent to DataOwner.', 'success');
+  setTimeout(() => {
+    closeModal('pay-modal');
+    renderUserDashboard();
+  }, 2000);
+}
+
+function simulatePaymentFail() {
+  const txRecord = {
+    txid: genId('TXN'),
+    payTxHash: 'FAILED',
+    userRegid: currentUser.regid,
+    username: currentUser.username,
+    ownerRegid: currentPayFile.ownerRegid,
+    filename: currentPayFile.filename,
+    amount: currentPayFile.price,
+    date: new Date().toLocaleString(),
+    status: 'failed',
+  };
+  DB.transactions.push(txRecord);
+  showAlert('pay-modal-alert', '✗ Payment unsuccessful! Transaction failed.', 'danger');
+}
+
+// ============================================================
+// DECRYPT MODAL
+// ============================================================
+function openDecryptModal(fileid) {
+  const file = DB.files.find(f => f.fileid === fileid);
+  if (!file) return;
+  currentDecryptFile = file;
+
+  // Check that request is actually approved
+  const req = DB.decryptRequests.find(r =>
+    r.filename === file.filename && r.userRegid === currentUser.regid && r.status === 'approved'
+  );
+
+  document.getElementById('decrypt-modal-info').textContent = `File: ${file.filename}`;
+  document.getElementById('decrypt-key-input').value = '';
+  document.getElementById('decrypt-alert').className = 'alert';
+  document.getElementById('download-section').style.display = 'none';
+
+  // Show the approved decrypt key to the user
+  const keyBox = document.getElementById('approved-key-box');
+  const keyVal = document.getElementById('approved-key-value');
+  if (req) {
+    keyVal.textContent = file.enckey;
+    keyBox.style.display = 'block';
+  } else {
+    keyBox.style.display = 'none';
+  }
+
+  openModal('decrypt-modal');
+}
+
+function copyApprovedKey() {
+  const key = document.getElementById('approved-key-value').textContent;
+  navigator.clipboard.writeText(key).then(() => {
+    document.getElementById('decrypt-key-input').value = key;
+    showAlert('decrypt-alert', '✓ Key copied and pasted into the field!', 'success');
+  }).catch(() => {
+    document.getElementById('decrypt-key-input').value = key;
+    showAlert('decrypt-alert', '✓ Key pasted into the field!', 'success');
+  });
+}
+
+function doDecrypt() {
+  const key = document.getElementById('decrypt-key-input').value.trim();
+  if (!key) return showAlert('decrypt-alert', '⚠ Enter the decryption key!', 'danger');
+
+  if (key !== currentDecryptFile.enckey) {
+    return showAlert('decrypt-alert', '✗ Invalid decryption key! Please use the approved key shown above.', 'danger');
+  }
+
+  // Decrypt the file data using XOR reverse
+  const decrypted = simulateDecrypt(currentDecryptFile.fileData, key);
+  if (!decrypted) {
+    return showAlert('decrypt-alert', '✗ Decryption failed! Key mismatch.', 'danger');
+  }
+  // Store decrypted data for download
+  currentDecryptFile._decryptedData = decrypted;
+
+  document.getElementById('decrypt-alert').className = 'alert'; // hide old alert
+  document.getElementById('download-section').style.display = 'block';
+}
+
+function doDownload() {
+  // Use the decrypted data (which equals originalData after XOR reverse)
+  const data = currentDecryptFile._decryptedData || currentDecryptFile.originalData;
+  const link = document.createElement('a');
+  link.href = data;
+  link.download = currentDecryptFile.filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
+
+// ============================================================
+// MINER
+// ============================================================
+function renderMiner() {
+  // Stats
+  document.getElementById('miner-stats').innerHTML = `
+    <div class="stat-box"><div class="stat-val">${DB.blockNumber}</div><div class="stat-lbl">Block Height</div></div>
+    <div class="stat-box"><div class="stat-val">${DB.users.filter(u=>u.type==='dataowner').length}</div><div class="stat-lbl">DataOwners</div></div>
+    <div class="stat-box"><div class="stat-val">${DB.users.filter(u=>u.type==='datauser').length}</div><div class="stat-lbl">DataUsers</div></div>
+    <div class="stat-box"><div class="stat-val">${DB.files.length}</div><div class="stat-lbl">Files On-Chain</div></div>
+    <div class="stat-box"><div class="stat-val">${DB.transactions.filter(t=>t.status==='success').length}</div><div class="stat-lbl">Successful Txns</div></div>
+  `;
+
+  // Owners
+  document.getElementById('miner-owners').innerHTML = DB.users.filter(u=>u.type==='dataowner').map(u => `
+    <tr><td>${u.regid}</td><td>${u.username}</td><td>${u.email}</td></tr>
+  `).join('') || '<tr><td colspan="3" class="empty-state">None</td></tr>';
+
+  // Users
+  document.getElementById('miner-users').innerHTML = DB.users.filter(u=>u.type==='datauser').map(u => `
+    <tr><td>${u.regid}</td><td>${u.username}</td><td>${u.email}</td></tr>
+  `).join('') || '<tr><td colspan="3" class="empty-state">None</td></tr>';
+
+  // Txns
+  document.getElementById('miner-txns').innerHTML = DB.transactions.map((t, i) => `
+    <tr>
+      <td>${DB.blockNumber - i}</td>
+      <td style="font-size:9px;color:var(--muted)">${(t.payTxHash||t.txid).substr(0,18)}...</td>
+      <td>${t.username}</td>
+      <td>${t.ownerRegid}</td>
+      <td>${t.filename}</td>
+      <td>${t.amount} ETH</td>
+      <td><span class="badge ${t.status==='success'?'badge-success':'badge-danger'}">${t.status.toUpperCase()}</span></td>
+      <td style="font-size:10px">${t.date}</td>
+    </tr>
+  `).join('') || '<tr><td colspan="8" class="empty-state">No transactions</td></tr>';
+
+  // Files
+  document.getElementById('miner-files').innerHTML = DB.files.map((f, i) => `
+    <tr>
+      <td>${f.filename}</td>
+      <td>${f.ownerName}</td>
+      <td>${f.price} ETH</td>
+      <td style="font-size:9px;color:var(--muted)">${f.txhash.substr(0,22)}...</td>
+      <td>${f.blocknum}</td>
+    </tr>
+  `).join('') || '<tr><td colspan="5" class="empty-state">No files</td></tr>';
+}
+</script>
+</body>
+</html>
